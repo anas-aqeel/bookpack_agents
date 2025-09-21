@@ -6,8 +6,8 @@ import logging
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional
 
-from ..frameworks.groq_client import GroqClient
-from ..utils.io import load_prompt_template
+from frameworks.groq_client import GroqClient
+from utils.io import load_prompt_template
 
 logger = logging.getLogger(__name__)
 

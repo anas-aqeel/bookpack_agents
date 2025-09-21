@@ -8,6 +8,13 @@ import sys
 from pathlib import Path
 from typing import Optional, List
 
+# Load environment variables
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass  # Continue without dotenv
+
 # Add src to Python path
 sys.path.append(str(Path(__file__).parent))
 
@@ -40,7 +47,7 @@ def parse_args():
     parser.add_argument("--output-style", choices=["concise-dense", "balanced", "expansive-narrative"], default="balanced")
     
     # Model selection
-    parser.add_argument("--model", help="Groq model to use (e.g., llama-3.3-70b-versatile, mixtral-8x7b-32768)")
+    parser.add_argument("--model", help="Groq model to use (e.g., llama-3.3-70b-versatile, openai/gpt-oss-120b, moonshotai/kimi-k2-instruct)")
     
     # Text sources
     parser.add_argument("--user-text", nargs="+", help="Paths to user-uploaded text files")
@@ -69,8 +76,20 @@ async def main():
     config_path = args.config or "configs/settings.yaml"
     config = load_config(config_path)
     
-    # Override model if specified
+    # Validate and override model if specified
     if args.model:
+        # Import here to validate model
+        from frameworks.groq_client import GroqClient
+        
+        # Validate the model
+        available_models = list(GroqClient.AVAILABLE_MODELS.keys())
+        if args.model not in available_models:
+            console.print(f"❌ Invalid model: [red]{args.model}[/]")
+            console.print(f"Available Groq models:")
+            for model in available_models:
+                console.print(f"  • {model}")
+            return 1
+        
         config.setdefault("llm", {})["model"] = args.model
     
     # Create book metadata
@@ -134,19 +153,43 @@ async def main():
     
     # Display results
     console.print(f"\n🎉 [bold green]Success![/] One-hour book created:")
-    console.print(f"📊 [bold]{result.pacing_report.total_words:,} words[/] → [bold]{result.pacing_report.estimated_minutes:.1f} minutes[/]")
     
-    if result.pacing_report.is_within_range:
-        console.print("✅ [green]Within 58-60 minute target range[/]")
+    # Handle both dict and object formats
+    if isinstance(result, dict):
+        pacing = result.get('pacing_report', {})
+        coverage = result.get('coverage_report', {})
+        quotes = result.get('quotations', [])
+        
+        if pacing:
+            console.print(f"📊 [bold]{pacing.get('total_words', 0):,} words[/] → [bold]{pacing.get('estimated_minutes', 0):.1f} minutes[/]")
+            if pacing.get('is_within_range', False):
+                console.print("✅ [green]Within 58-60 minute target range[/]")
+            else:
+                console.print("⚠️  [yellow]Outside target range - review needed[/]")
+        
+        if coverage:
+            console.print(f"📈 Coverage: [bold]{coverage.get('coverage_percentage', 0):.1f}%[/]")
+            console.print(f"📝 Chapters: [bold]{coverage.get('chapters_processed', 0)}/{coverage.get('chapters_expected', 0)}[/]")
+        
+        console.print(f"💬 Quotes: [bold]{len(quotes)}[/]")
+        console.print(f"🧠 Insights: [bold]{len(result.get('key_learnings', []))}[/]")
+        console.print(f"⚖️  Arguments: [bold]{len(result.get('key_arguments', []))}[/]")
+        console.print(f"⚠️  Uncertainties: [bold]{len(result.get('uncertainty_log', []))}[/]")
     else:
-        console.print("⚠️  [yellow]Outside target range - review needed[/]")
-    
-    console.print(f"📈 Coverage: [bold]{result.coverage_report.coverage_percentage:.1f}%[/]")
-    console.print(f"📝 Chapters: [bold]{result.coverage_report.chapters_processed}/{result.coverage_report.chapters_expected}[/]")
-    console.print(f"💬 Quotes: [bold]{len(result.quotations)}[/]")
-    console.print(f"🧠 Insights: [bold]{len(result.key_learnings)}[/]")
-    console.print(f"⚖️  Arguments: [bold]{len(result.key_arguments)}[/]")
-    console.print(f"⚠️  Uncertainties: [bold]{len(result.uncertainty_log)}[/]")
+        # Original object format
+        console.print(f"📊 [bold]{result.pacing_report.total_words:,} words[/] → [bold]{result.pacing_report.estimated_minutes:.1f} minutes[/]")
+        
+        if result.pacing_report.is_within_range:
+            console.print("✅ [green]Within 58-60 minute target range[/]")
+        else:
+            console.print("⚠️  [yellow]Outside target range - review needed[/]")
+        
+        console.print(f"📈 Coverage: [bold]{result.coverage_report.coverage_percentage:.1f}%[/]")
+        console.print(f"📝 Chapters: [bold]{result.coverage_report.chapters_processed}/{result.coverage_report.chapters_expected}[/]")
+        console.print(f"💬 Quotes: [bold]{len(result.quotations)}[/]")
+        console.print(f"🧠 Insights: [bold]{len(result.key_learnings)}[/]")
+        console.print(f"⚖️  Arguments: [bold]{len(result.key_arguments)}[/]")
+        console.print(f"⚠️  Uncertainties: [bold]{len(result.uncertainty_log)}[/]")
     
     console.print(f"\n📁 Files created in [bold]{output_dir}/[/]:")
     for fmt in args.formats:

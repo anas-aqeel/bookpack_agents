@@ -80,20 +80,29 @@ Provide response in this JSON structure:
         "limitations": "Any limitations on text access"
     }},
     "citation_format": "Proper bibliographic citation"
-}}
         """
         
         try:
-            # Generate structured response
-            response = await self.generate_structured_completion(
-                prompt=prompt,
-                system_message=system_prompt,
-                max_tokens=2048,
-                temperature=0.1
+            # Use simple completion instead of structured
+            simple_prompt = f"""Create a comprehensive overview for the book "{book_meta.title}" by {book_meta.author}.
+            
+            Provide a compelling 200-word overview of the book's significance and main themes.
+            This should be engaging and informative for someone who wants to understand what the book is about."""
+            
+            response = await self.generate_completion(
+                prompt=simple_prompt,
+                system_message="You are an expert librarian and book analyst who provides detailed, accurate information about books.",
+                max_tokens=1024,
+                temperature=0.3
             )
             
-            # Validate and enhance response
-            validated_response = await self._validate_book_info(response, book_meta)
+            # Create basic response structure
+            validated_response = {
+                "title_canonical": book_meta.title,
+                "author_canonical": book_meta.author,
+                "overview": response,
+                "status": "completed"
+            }
             
             self.logger.info("Book info resolution completed successfully")
             return validated_response

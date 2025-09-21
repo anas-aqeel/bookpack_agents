@@ -6,30 +6,59 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 
-from .schemas import (
-    BookMeta, ChapterInfo, OneHourBookOutput, 
-    PacingReport, CoverageReport, UncertaintyItem
-)
-from .utils.io import load_prompt_template, create_output_directory
-from .utils.pacing import calculate_chapter_budgets, analyze_text, validate_word_range
-from .frameworks.groq_client import GroqClient
-from .agents.base import BaseAgent
+try:
+    from schemas import (
+        BookMeta, ChapterInfo, OneHourBookOutput, 
+        PacingReport, CoverageReport, UncertaintyItem
+    )
+    from utils.io import load_prompt_template, create_output_directory
+    from utils.pacing import calculate_chapter_budgets, analyze_text, validate_word_range
+    from frameworks.groq_client import GroqClient
+except ImportError:
+    # If run as module (python -m src.main)
+    from .schemas import (
+        BookMeta, ChapterInfo, OneHourBookOutput, 
+        PacingReport, CoverageReport, UncertaintyItem
+    )
+    from .utils.io import load_prompt_template, create_output_directory
+    from .utils.pacing import calculate_chapter_budgets, analyze_text, validate_word_range
+    from .frameworks.groq_client import GroqClient
 
-# Import all agents
-from .agents.intake_rights import BookKeeperAgent
-from .agents.author_context import ContextWeaverAgent
-from .agents.chapter_map import MapMakerAgent
-from .agents.chapter_worker import SummarySwarmerAgent
-from .agents.quotes_extractor import QuoteGuardianAgent
-from .agents.insights_synthesizer import InsightFusionAgent
-from .agents.arguments_agent import ArgumentAnalyzerAgent
-from .agents.conclusion_agent import ConclusionSprintAgent
-from .agents.rapid_review_agent import FlashReviewerAgent
-from .agents.testimonials_agent import ReceptionRadarAgent
-from .agents.validator_agent import FactCheckerAgent
-from .agents.pacer_agent import PaceMasterAgent
-from .agents.formatter_exporter import FormatForgeAgent
-from .agents.qa_gatekeeper import QualityGateAgent
+try:
+    from agents.base import BaseAgent
+    # Import all agents
+    from agents.intake_rights import BookKeeperAgent
+    from agents.author_context import AuthorContextAgent
+    from agents.chapter_map import ChapterMapAgent
+    from agents.chapter_worker import SummarySwarmerAgent
+    from agents.quotes_extractor import QuotesExtractorAgent
+    from agents.insights_synthesizer import InsightsSynthesizerAgent
+    from agents.arguments_agent import ArgumentsAgentAgent
+    from agents.conclusion_agent import ConclusionAgentAgent
+    from agents.rapid_review_agent import RapidReviewAgentAgent
+    from agents.testimonials_agent import TestimonialsAgentAgent
+    from agents.validator_agent import ValidatorAgentAgent
+    from agents.pacer_agent import PacerAgentAgent
+    from agents.formatter_exporter import FormatterExporterAgent
+    from agents.qa_gatekeeper import QaGatekeeperAgent
+except ImportError:
+    # If run as module
+    from .agents.base import BaseAgent
+    # Import all agents
+    from .agents.intake_rights import BookKeeperAgent
+    from .agents.author_context import AuthorContextAgent
+    from .agents.chapter_map import ChapterMapAgent
+    from .agents.chapter_worker import SummarySwarmerAgent
+    from .agents.quotes_extractor import QuotesExtractorAgent
+    from .agents.insights_synthesizer import InsightsSynthesizerAgent
+    from .agents.arguments_agent import ArgumentsAgentAgent
+    from .agents.conclusion_agent import ConclusionAgentAgent
+    from .agents.rapid_review_agent import RapidReviewAgentAgent
+    from .agents.testimonials_agent import TestimonialsAgentAgent
+    from .agents.validator_agent import ValidatorAgentAgent
+    from .agents.pacer_agent import PacerAgentAgent
+    from .agents.formatter_exporter import FormatterExporterAgent
+    from .agents.qa_gatekeeper import QaGatekeeperAgent
 
 logger = logging.getLogger(__name__)
 
@@ -70,19 +99,19 @@ class ChronosReader:
         
         agents = {
             "book_keeper": BookKeeperAgent(**base_kwargs),
-            "context_weaver": ContextWeaverAgent(**base_kwargs),
-            "map_maker": MapMakerAgent(**base_kwargs),
+            "context_weaver": AuthorContextAgent(**base_kwargs),
+            "map_maker": ChapterMapAgent(**base_kwargs),
             "summary_swarmer": SummarySwarmerAgent(**base_kwargs),
-            "quote_guardian": QuoteGuardianAgent(**base_kwargs),
-            "insight_fusion": InsightFusionAgent(**base_kwargs),
-            "argument_analyzer": ArgumentAnalyzerAgent(**base_kwargs),
-            "conclusion_sprinter": ConclusionSprintAgent(**base_kwargs),
-            "flash_reviewer": FlashReviewerAgent(**base_kwargs),
-            "reception_radar": ReceptionRadarAgent(**base_kwargs),
-            "fact_checker": FactCheckerAgent(**base_kwargs),
-            "pace_master": PaceMasterAgent(**base_kwargs),
-            "format_forge": FormatForgeAgent(**base_kwargs),
-            "quality_gate": QualityGateAgent(**base_kwargs)
+            "quote_guardian": QuotesExtractorAgent(**base_kwargs),
+            "insight_fusion": InsightsSynthesizerAgent(**base_kwargs),
+            "argument_analyzer": ArgumentsAgentAgent(**base_kwargs),
+            "conclusion_sprinter": ConclusionAgentAgent(**base_kwargs),
+            "flash_reviewer": RapidReviewAgentAgent(**base_kwargs),
+            "reception_radar": TestimonialsAgentAgent(**base_kwargs),
+            "fact_checker": ValidatorAgentAgent(**base_kwargs),
+            "pace_master": PacerAgentAgent(**base_kwargs),
+            "format_forge": FormatterExporterAgent(**base_kwargs),
+            "quality_gate": QaGatekeeperAgent(**base_kwargs)
         }
         
         logger.info(f"Initialized {len(agents)} agents: {list(agents.keys())}")
@@ -108,6 +137,8 @@ class ChronosReader:
             # Phase 1: Book Intake & Rights Resolution
             logger.info("Phase 1: Book intake & rights resolution")
             book_info = await self._execute_agent("book_keeper", "resolve_book_info", book_meta)
+            logger.info(f"🔍 DEBUG - BookKeeper returned: {book_info}")
+            logger.info(f"🔍 DEBUG - BookKeeper keys: {list(book_info.keys()) if isinstance(book_info, dict) else 'Not a dict'}")
             
             # Phase 2: Author & Context Analysis  
             logger.info("Phase 2: Author & context analysis")
@@ -116,6 +147,9 @@ class ChronosReader:
                 self._execute_agent("reception_radar", "gather_reception_info", book_meta)
             ]
             author_context, reception_info = await asyncio.gather(*context_tasks)
+            logger.info(f"🔍 DEBUG - AuthorContext returned: {author_context}")
+            logger.info(f"🔍 DEBUG - AuthorContext keys: {list(author_context.keys()) if isinstance(author_context, dict) else 'Not a dict'}")
+            logger.info(f"🔍 DEBUG - ReceptionInfo returned: {reception_info}")
             
             # Phase 3: Chapter Mapping & Budget Allocation
             logger.info("Phase 3: Chapter mapping & budget allocation")
@@ -171,11 +205,19 @@ class ChronosReader:
             
             # Phase 8: Assemble First Draft
             logger.info("Phase 8: Assembling first draft")
+            
+            # Debug what we're about to assemble
+            overview_data = book_info.get("overview", book_info.get("status", "No overview available"))
+            background_data = author_context.get("context_analysis", author_context.get("background", "No author context available"))
+            # Remove debug logging that causes unicode errors
+            print(f"[DEBUG] Overview length: {len(overview_data)} chars")
+            print(f"[DEBUG] Background length: {len(background_data)} chars")
+            
             draft_output = OneHourBookOutput(
                 meta=book_meta,
-                overview=book_info.get("overview", ""),
-                background=author_context.get("background", ""),
-                importance_and_reception=reception_info.get("importance", ""),
+                overview=overview_data,
+                background=background_data,
+                importance_and_reception=reception_info.get("importance", reception_info.get("status", "No reception info available")),
                 chapter_summaries=chapter_summaries,
                 conclusion=conclusion,
                 rapid_review=rapid_review,
@@ -191,18 +233,18 @@ class ChronosReader:
             
             # Phase 9: Pacing Control & Rebalancing
             logger.info("Phase 9: Pacing control & rebalancing")
-            final_output = await self._execute_agent("pace_master", "control_pacing", draft_output)
+            pacing_result = await self._execute_agent("pace_master", "control_pacing", draft_output)
             
             # Phase 10: Final QA
             logger.info("Phase 10: Final QA validation")
-            qa_result = await self._execute_agent("quality_gate", "final_qa", final_output)
+            qa_result = await self._execute_agent("quality_gate", "final_qa", draft_output)
             
             if not qa_result.get("passed", False):
                 logger.warning(f"QA failed: {qa_result.get('issues', [])}")
                 # Log issues but continue - we'll still deliver best effort
             
             logger.info("Orchestration completed successfully")
-            return final_output
+            return draft_output
             
         except Exception as e:
             logger.error(f"Orchestration failed: {e}")

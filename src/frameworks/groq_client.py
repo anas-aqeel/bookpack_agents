@@ -65,9 +65,34 @@ class GroqClient:
     
     # Available Groq models
     AVAILABLE_MODELS = {
-        "llama-3.3-70b-versatile": {"max_tokens": 32768, "context_window": 131072},
+        # Groq Compound models
+        "groq/compound": {"max_tokens": 32768, "context_window": 70000},
+        "groq/compound-mini": {"max_tokens": 32768, "context_window": 70000},
+        
+        # Llama models
+        "llama-3.1-8b-instant": {"max_tokens": 8192, "context_window": 6000},
+        "llama-3.3-70b-versatile": {"max_tokens": 32768, "context_window": 12000},
+        
+        # Meta Llama models
+        "meta-llama/llama-4-maverick-17b-128e-instruct": {"max_tokens": 32768, "context_window": 6000},
+        "meta-llama/llama-4-scout-17b-16e-instruct": {"max_tokens": 32768, "context_window": 30000},
+        "meta-llama/llama-guard-4-12b": {"max_tokens": 8192, "context_window": 15000},
+        "meta-llama/llama-prompt-guard-2-22m": {"max_tokens": 8192, "context_window": 15000},
+        "meta-llama/llama-prompt-guard-2-86m": {"max_tokens": 8192, "context_window": 15000},
+        
+        # Moonshot AI models
+        "moonshotai/kimi-k2-instruct": {"max_tokens": 8192, "context_window": 10000},
+        "moonshotai/kimi-k2-instruct-0905": {"max_tokens": 8192, "context_window": 10000},
+        
+        # OpenAI models (hosted on Groq)
+        "openai/gpt-oss-120b": {"max_tokens": 32768, "context_window": 8000},
+        "openai/gpt-oss-20b": {"max_tokens": 32768, "context_window": 8000},
+        
+        # PlayAI
+        "playai-tts": {"max_tokens": 4096, "context_window": 1200},
+        
+        # Legacy models (keeping for backward compatibility)
         "llama-3.1-70b-versatile": {"max_tokens": 32768, "context_window": 131072},
-        "llama-3.1-8b-instant": {"max_tokens": 8192, "context_window": 131072},
         "mixtral-8x7b-32768": {"max_tokens": 32768, "context_window": 32768},
         "gemma2-9b-it": {"max_tokens": 8192, "context_window": 8192},
         "gemma-7b-it": {"max_tokens": 8192, "context_window": 8192}

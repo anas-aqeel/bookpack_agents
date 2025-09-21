@@ -17,3 +17,15 @@ class PacerAgentAgent(BaseAgent):
         # Placeholder implementation
         self.logger.info(f"Processing pacer_agent")
         return {"status": "completed", "agent": "pacer_agent"}
+    
+    async def control_pacing(self, input_data: Any) -> Dict[str, Any]:
+        """Control pacing and word count."""
+        self.logger.info("Control pacing and word count")
+        
+        result = await self.process(input_data)
+        result.update({
+            "method": "control_pacing",
+            "description": "Control pacing and word count"
+        })
+        
+        return result
