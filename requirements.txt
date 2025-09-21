@@ -1,0 +1,49 @@
+# OneHourBook Dependencies
+
+# Core Framework
+langgraph>=0.0.55
+langchain>=0.1.0
+langchain-core>=0.1.0
+
+# Groq API Client
+groq>=0.4.0
+
+# API Clients  
+httpx>=0.24.0
+aiohttp>=3.8.0
+
+# Data Processing
+pydantic>=2.0.0
+jinja2>=3.1.0
+python-dotenv>=1.0.0
+pyyaml>=6.0
+
+# Text Processing
+tiktoken>=0.5.0
+nltk>=3.8.0
+
+# File Processing
+beautifulsoup4>=4.12.0
+markdownify>=0.11.0
+markdown>=3.5.0
+
+# Export Formats
+weasyprint>=59.0  # HTML to PDF
+reportlab>=4.0.0  # Direct PDF generation
+
+# Data Storage
+faiss-cpu>=1.7.0  # Vector storage for user-uploaded texts
+chromadb>=0.4.0   # Alternative vector DB
+
+# Utilities
+requests>=2.31.0
+urllib3>=2.0.0
+tqdm>=4.65.0
+rich>=13.0.0      # Beautiful terminal output
+
+# Development
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.5.0

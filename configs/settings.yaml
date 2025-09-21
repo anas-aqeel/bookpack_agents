@@ -1,0 +1,65 @@
+# OneHourBook Configuration
+
+project:
+  name: "onehourbook"
+  version: "0.1.0"
+  default_wpm: 230
+  word_window_minutes: [58, 60]
+
+quoting_rules:
+  public_domain_cutoff_year_us: 1929
+  max_words_non_lyrics: 25
+  max_words_lyrics: 10
+  require_page_references: true
+
+agents:
+  master_orchestrator: "ChronosReader"
+  intake_rights: "BookKeeper"
+  author_context: "ContextWeaver" 
+  chapter_map: "MapMaker"
+  chapter_workers: "SummarySwarmer"
+  quotes_extractor: "QuoteGuardian"
+  insights_synthesizer: "InsightFusion"
+  arguments_agent: "ArgumentAnalyzer"
+  conclusion_agent: "ConclusionSprinter"
+  rapid_review_agent: "FlashReviewer"
+  testimonials_agent: "ReceptionRadar"
+  validator_agent: "FactChecker"
+  pacer_agent: "PaceMaster"
+  formatter_exporter: "FormatForge"
+  qa_gatekeeper: "QualityGate"
+
+llm:
+  provider: "groq"
+  model: "llama-3.3-70b-versatile"
+  # Alternative models you can use:
+  # - "llama-3.1-70b-versatile" 
+  # - "llama-3.1-8b-instant"
+  # - "mixtral-8x7b-32768"
+  # - "gemma2-9b-it"
+  max_tokens: 4096
+  temperature: 0.1
+  rate_limit_requests_per_minute: 30
+  rate_limit_tokens_per_minute: 30000
+
+outputs:
+  formats: ["markdown", "html", "pdf"]
+  artifacts: ["quotes.csv", "insights.csv", "arguments.csv", "criticisms.csv"]
+  reports: ["pacing_report.json", "coverage_report.json", "citations.jsonl"]
+
+validation:
+  pacing_tolerance_words: 460  # ±2 minutes at 230 WPM
+  min_citations_per_chapter: 1
+  max_hallucination_flags: 5
+  required_sections: [
+    "overview",
+    "background", 
+    "chapters",
+    "conclusion",
+    "rapid_review",
+    "quotations",
+    "learnings",
+    "arguments", 
+    "criticisms",
+    "references"
+  ]
